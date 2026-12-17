@@ -1,5 +1,7 @@
 # Zeta Scaling Toolkit
 
+Zeta Scaling Toolkit is an attention-entropy fix for long context: bounded-temperature, non-collapsing attention that compensates for softmax dilution as sequence length grows.
+
 Zeta Scaling Toolkit is a PyTorch library for attention mechanisms, learning-rate schedules, positional coordinates, and linear initialization. Its numerical behavior is covered by property, regression, and compatibility tests.
 
 ## 200K experiment evidence
