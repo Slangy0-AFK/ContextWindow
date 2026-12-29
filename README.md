@@ -1,8 +1,8 @@
-# Zeta Scaling Toolkit
+# ContextWindow
 
-Zeta Scaling Toolkit is an attention-entropy fix for long context: bounded-temperature, non-collapsing attention that compensates for softmax dilution as sequence length grows.
+ContextWindow is an attention-entropy fix for long context: bounded-temperature, non-collapsing attention that compensates for softmax dilution as sequence length grows.
 
-Zeta Scaling Toolkit is a PyTorch library for attention mechanisms, learning-rate schedules, positional coordinates, and linear initialization. Its numerical behavior is covered by property, regression, and compatibility tests.
+ContextWindow is a PyTorch library for attention mechanisms, learning-rate schedules, positional coordinates, and linear initialization. Its numerical behavior is covered by property, regression, and compatibility tests.
 
 ## 200K experiment evidence
 
@@ -15,7 +15,7 @@ production-runner recovery control processed 512 tokens, resumed after a
 settled checkpoint, and returned 3/3 exact extractive answers and citations.
 It used test-only overrides for correctness gates and model evaluation. A
 subsequent correctness control was interrupted before completion.
-The focused Zeta integration, recovery, RAG-client and storage suite passed
+The focused ContextWindow integration, recovery, RAG-client and storage suite passed
 63 tests on 2026-12-03.
 
 See the [experiment series results](./research/200k-blockwise-15x-20261203/SERIES_RESULTS.md)
@@ -163,8 +163,8 @@ SmolLM2-360M-Instruct, using a bounded 64-sink plus 64-recent KV cache. The
 runner exited successfully at position 99,999; 56/56 checkpoints and their
 provenance/cache state were verified. Throughput was 10.7199 tokens/second,
 total runtime was 9,636.7 seconds, and peak process RSS was 3,400.3 MiB.
-MathMesh delivered 56/56 telemetry records with no recorded failures or drops;
-the Stability observer recorded 56 advisory recommendations. These results
+PromptGate delivered 56/56 telemetry records with no recorded failures or drops;
+the TokenBudget observer recorded 56 advisory recommendations. These results
 demonstrate operation for this configuration, not improved model quality or
 unbounded information retention. There is no matched 100K end-to-end speed
 baseline or evidence for larger-model scalability. A physical service outage
@@ -186,7 +186,7 @@ from the bounded cache after its question was prefetched. Eviction correlates
 with the misses. Controlled tests are needed to separate cache effects from
 model and prompt effects. These retrieval results are distinct from contiguous
 stream processing, checkpoint/numerical integrity, and observer delivery;
-they are not failures of MathMesh or evidence that the processing pipeline
+they are not failures of PromptGate or evidence that the processing pipeline
 failed.
 
 See the [full short-retrieval report](./ZETA_FINAL_SHORT_RETRIEVAL_DIAGNOSTICS.md)
@@ -325,14 +325,14 @@ evaluation target; see
 Python >= 3.9 and PyTorch >= 2.0. MIT License; see [LICENSE](./LICENSE).
 Evaluate the components against the intended model, data, and training budget before selecting deployment configurations.
 
-## Integration with the AI Reliability & Operations Framework
+## Integration with ProofGate Core
 
 **System role:** Compute and attention components.
 
-Provides specialist attention, positional-coordinate, initialization, and learning-rate components to workloads coordinated by the AI Reliability framework.
+Provides specialist attention, positional-coordinate, initialization, and learning-rate components to workloads coordinated by ProofGate Core.
 
-**Connection contract:** A Python adapter imports the required Zeta components, translates the coordinator payload into typed inputs, and returns structured outputs and performance metadata.
+**Connection contract:** A Python adapter imports the required ContextWindow components, translates the coordinator payload into typed inputs, and returns structured outputs and performance metadata.
 
-The central integration guide and module inventory are maintained in the [AI Reliability & Operations Framework](https://github.com/Slangy0-AFK/AI-Reliability-Operations-Framework). Each repository retains its own source, version history, and release process.
+The central integration guide and module inventory are maintained in the [ProofGate Core](https://github.com/Slangy0-AFK/AI-Reliability-Operations-Framework). Each repository retains its own source, version history, and release process.
 
-**Runtime handoff:** The host registers a Python adapter around the selected Zeta public functions. The adapter maps typed inputs and returns outputs and measured performance data under the shared request trace.
+**Runtime handoff:** The host registers a Python adapter around the selected ContextWindow public functions. The adapter maps typed inputs and returns outputs and measured performance data under the shared request trace.
