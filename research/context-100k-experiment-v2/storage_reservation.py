@@ -42,8 +42,10 @@ class StorageReservation:
                 created = True
             info = os.fstat(self.fd)
             if (
-                not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                or info.st_nlink != 1 or info.st_size > self.capacity
+                not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.getuid()
+                or info.st_nlink != 1
+                or info.st_size > self.capacity
             ):
                 raise ValueError("storage reservation file is unsafe or has an invalid size")
             if created:
@@ -58,8 +60,14 @@ class StorageReservation:
                 with os.fdopen(metadata_fd, "w", encoding="utf-8") as stream:
                     metadata_created = True
                     json.dump(
-                        {"run_id": self.run_id, "device": info.st_dev, "inode": info.st_ino,
-                         "capacity": self.capacity, "headroom": self.headroom, "staging": self.staging},
+                        {
+                            "run_id": self.run_id,
+                            "device": info.st_dev,
+                            "inode": info.st_ino,
+                            "capacity": self.capacity,
+                            "headroom": self.headroom,
+                            "staging": self.staging,
+                        },
                         stream,
                     )
                     stream.write("\n")
@@ -75,14 +83,19 @@ class StorageReservation:
                 with os.fdopen(metadata_fd, "r", encoding="utf-8") as stream:
                     metadata_info = os.fstat(stream.fileno())
                     if (
-                        not stat.S_ISREG(metadata_info.st_mode) or metadata_info.st_uid != os.getuid()
+                        not stat.S_ISREG(metadata_info.st_mode)
+                        or metadata_info.st_uid != os.getuid()
                         or metadata_info.st_nlink != 1
                     ):
                         raise ValueError("storage reservation metadata is unsafe")
                     metadata = json.load(stream)
                 if metadata != {
-                    "run_id": self.run_id, "device": info.st_dev, "inode": info.st_ino,
-                    "capacity": self.capacity, "headroom": self.headroom, "staging": self.staging,
+                    "run_id": self.run_id,
+                    "device": info.st_dev,
+                    "inode": info.st_ino,
+                    "capacity": self.capacity,
+                    "headroom": self.headroom,
+                    "staging": self.staging,
                 }:
                     raise ValueError("storage reservation does not match the governed run")
             info = os.fstat(self.fd)
@@ -121,7 +134,7 @@ class StorageReservation:
         if self.fd is None:
             raise RuntimeError("storage reservation is not open")
         info = os.fstat(self.fd)
-        path_info = self.path.stat(follow_symlinks=False)
+        path_info = self.path.lstat()
         if (info.st_dev, info.st_ino) != (path_info.st_dev, path_info.st_ino):
             raise RuntimeError("storage reservation file changed unexpectedly")
         self.path.unlink()

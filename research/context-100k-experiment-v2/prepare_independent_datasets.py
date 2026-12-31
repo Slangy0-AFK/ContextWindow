@@ -36,7 +36,9 @@ def build_datasets(tokenizer, corpus: Path, seeds: list[int]) -> list[PreparedRu
             tokens, facts, corpus_hash = experiment.build_stream(tokenizer, corpus, plan["seed"])
             if len(tokens) != 200_000:
                 raise ValueError("each prepared stream must contain exactly 200,000 tokens")
-            runs.append(PreparedRun(plan["seed"], plan["target_positions"], tokens, facts, corpus_hash))
+            runs.append(
+                PreparedRun(plan["seed"], plan["target_positions"], tokens, facts, corpus_hash)
+            )
     finally:
         experiment.STAGES, experiment.FACT_POSITIONS, experiment.MAX_POSITIONS = original
 
@@ -51,8 +53,10 @@ def validate_datasets(runs: list[PreparedRun]) -> None:
     for run in runs:
         facts: list[Fact] = [
             {
-                "identifier": str(fact["identifier"]), "value": str(fact["value"]),
-                "start": int(fact["start"]), "end": int(fact["end"]),
+                "identifier": str(fact["identifier"]),
+                "value": str(fact["value"]),
+                "start": int(fact["start"]),
+                "end": int(fact["end"]),
             }
             for fact in run.facts
         ]
@@ -76,9 +80,12 @@ def write_datasets(output: Path, runs: list[PreparedRun]) -> None:
         save_file(
             {"input_ids": torch.tensor(run.tokens, dtype=torch.int64)},
             str(stream_path),
-            metadata={"token_count": "200000", "stream_sha256": stream_hash,
-                      "tokenizer_sha256": experiment.TOKENIZER_SHA256,
-                      "model_revision": experiment.REVISION},
+            metadata={
+                "token_count": "200000",
+                "stream_sha256": stream_hash,
+                "tokenizer_sha256": experiment.TOKENIZER_SHA256,
+                "model_revision": experiment.REVISION,
+            },
         )
         with stream_path.open("rb") as stream:
             os.fsync(stream.fileno())
@@ -95,18 +102,27 @@ def write_datasets(output: Path, runs: list[PreparedRun]) -> None:
         finally:
             os.close(directory_fd)
         evidence.extend((stream_path, truth_path))
-        manifest.append({
-            "run": index, "seed": run.seed, "target_positions": run.target_positions,
-            "stream_sha256": stream_hash, "corpus_sha256": run.corpus_sha256,
-            "stream_file": str(stream_path.relative_to(output)),
-            "ground_truth_file": str(truth_path.relative_to(output)),
-        })
+        manifest.append(
+            {
+                "run": index,
+                "seed": run.seed,
+                "target_positions": run.target_positions,
+                "stream_sha256": stream_hash,
+                "corpus_sha256": run.corpus_sha256,
+                "stream_file": str(stream_path.relative_to(output)),
+                "ground_truth_file": str(truth_path.relative_to(output)),
+            }
+        )
     manifest_path = output / "manifest.json"
     experiment.safe_write_json(
         manifest_path,
-        {"status": "prepared_not_executed", "model_revision": experiment.REVISION,
-         "weights_sha256": experiment.WEIGHT_SHA256,
-         "tokenizer_sha256": experiment.TOKENIZER_SHA256, "runs": manifest},
+        {
+            "status": "prepared_not_executed",
+            "model_revision": experiment.REVISION,
+            "weights_sha256": experiment.WEIGHT_SHA256,
+            "tokenizer_sha256": experiment.TOKENIZER_SHA256,
+            "runs": manifest,
+        },
     )
     evidence.append(manifest_path)
     index_path = output / "SHA256SUMS"
@@ -168,7 +184,9 @@ def verify_prepared_run(output: Path, index: int, expected_run: PreparedRun) -> 
         ):
             raise ValueError("prepared run provenance does not match the experiment")
         truth = json.loads((output / record["ground_truth_file"]).read_text(encoding="utf-8"))
-        if truth.get("seed") != record.get("seed") or truth.get("stream_sha256") != record.get("stream_sha256"):
+        if truth.get("seed") != record.get("seed") or truth.get("stream_sha256") != record.get(
+            "stream_sha256"
+        ):
             raise ValueError("prepared ground truth does not match its manifest")
         stream_path = output / record["stream_file"]
         with safe_open(str(stream_path), framework="pt", device="cpu") as source:
@@ -188,8 +206,12 @@ def verify_prepared_run(output: Path, index: int, expected_run: PreparedRun) -> 
             raise ValueError("prepared stream contents or metadata are inconsistent")
         stream_hashes.add(token_hash)
         facts: list[Fact] = [
-            {"identifier": str(fact["identifier"]), "value": str(fact["value"]),
-             "start": int(fact["start"]), "end": int(fact["end"])}
+            {
+                "identifier": str(fact["identifier"]),
+                "value": str(fact["value"]),
+                "start": int(fact["start"]),
+                "end": int(fact["end"]),
+            }
             for fact in truth["facts"]
         ]
         checks.append({"seed": truth["seed"], "facts": facts})

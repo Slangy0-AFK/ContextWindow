@@ -25,8 +25,12 @@ def test_independence_checks_actual_positions_and_values():
     runs = []
     for index, plan in enumerate(plan_runs([11, 12, 13, 14, 15])):
         facts = [
-            {"identifier": f"id-{index}-{offset}", "value": f"value-{index}-{offset}",
-             "start": position, "end": position + 5}
+            {
+                "identifier": f"id-{index}-{offset}",
+                "value": f"value-{index}-{offset}",
+                "start": position,
+                "end": position + 5,
+            }
             for offset, position in enumerate(plan["target_positions"])
         ]
         runs.append({"seed": plan["seed"], "facts": facts})
@@ -44,13 +48,19 @@ def test_prepare_builds_and_checks_all_actual_streams_before_returning(monkeypat
     import run_experiment
 
     original_config = (
-        run_experiment.STAGES, run_experiment.FACT_POSITIONS, run_experiment.MAX_POSITIONS
+        run_experiment.STAGES,
+        run_experiment.FACT_POSITIONS,
+        run_experiment.MAX_POSITIONS,
     )
 
     def build_stream(_tokenizer, _corpus, seed):
         facts = [
-            {"identifier": f"id-{seed}-{position}", "value": f"value-{seed}-{position}",
-             "start": position, "end": position + 5}
+            {
+                "identifier": f"id-{seed}-{position}",
+                "value": f"value-{seed}-{position}",
+                "start": position,
+                "end": position + 5,
+            }
             for position in run_experiment.FACT_POSITIONS
         ]
         return [seed] * 200_000, facts, "corpus-hash"
@@ -60,7 +70,9 @@ def test_prepare_builds_and_checks_all_actual_streams_before_returning(monkeypat
     assert len(prepared) == 5
     assert all(len(run.tokens) == 200_000 for run in prepared)
     assert (
-        run_experiment.STAGES, run_experiment.FACT_POSITIONS, run_experiment.MAX_POSITIONS
+        run_experiment.STAGES,
+        run_experiment.FACT_POSITIONS,
+        run_experiment.MAX_POSITIONS,
     ) == original_config
 
     def duplicate_stream(tokenizer, corpus, seed):
@@ -72,7 +84,9 @@ def test_prepare_builds_and_checks_all_actual_streams_before_returning(monkeypat
     with pytest.raises(ValueError, match="must not be reused"):
         prepare_independent_datasets.build_datasets(None, tmp_path, [1, 2, 3, 4, 5])
     assert (
-        run_experiment.STAGES, run_experiment.FACT_POSITIONS, run_experiment.MAX_POSITIONS
+        run_experiment.STAGES,
+        run_experiment.FACT_POSITIONS,
+        run_experiment.MAX_POSITIONS,
     ) == original_config
 
 
@@ -87,12 +101,18 @@ def test_prepared_evidence_separates_truth_and_has_verified_hashes(tmp_path):
     plans = plan_runs([1, 2, 3, 4, 5])
     runs = [
         prepare.PreparedRun(
-            seed=plan["seed"], target_positions=plan["target_positions"],
+            seed=plan["seed"],
+            target_positions=plan["target_positions"],
             tokens=[plan["seed"]] * 200_000,
-            facts=[{"identifier": f"fact-{plan['seed']}-{position}",
+            facts=[
+                {
+                    "identifier": f"fact-{plan['seed']}-{position}",
                     "value": f"secret-{plan['seed']}-{position}",
-                    "start": position, "end": position + 5}
-                   for position in plan["target_positions"]],
+                    "start": position,
+                    "end": position + 5,
+                }
+                for position in plan["target_positions"]
+            ],
             corpus_sha256="corpus",
         )
         for plan in plans

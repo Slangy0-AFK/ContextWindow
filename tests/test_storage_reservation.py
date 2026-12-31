@@ -39,7 +39,8 @@ def test_storage_reservation_releases_blocks_under_pressure(tmp_path, monkeypatc
     with reservation(path) as reserved:
         values = iter((1024, 8192))
         monkeypatch.setattr(
-            storage_reservation.shutil, "disk_usage",
+            storage_reservation.shutil,
+            "disk_usage",
             lambda _path: SimpleNamespace(free=next(values)),
         )
         result = reserved.maintain()

@@ -58,7 +58,11 @@ class ZetaCacheLayer(CacheLayerMixin):
         return keys, values
 
     def finish_block(self) -> None:
-        if not self.block_mode or self.pending_key_states is None or self.pending_value_states is None:
+        if (
+            not self.block_mode
+            or self.pending_key_states is None
+            or self.pending_value_states is None
+        ):
             raise RuntimeError("no pending cache block to commit")
         self.storage.append_block(self.pending_key_states, self.pending_value_states)
         self.keys, self.values = self.storage.keys, self.storage.values

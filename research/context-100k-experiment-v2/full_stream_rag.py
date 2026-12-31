@@ -32,8 +32,9 @@ def source_chunks(tokenizer, tokens: list[int], chunk_size: int = 128) -> list[d
             part = tokens[start:end]
             text = tokenizer.decode(part, clean_up_tokenization_spaces=False)
             if tokenizer.encode(text, add_special_tokens=False) == part:
-                chunks.append({"token_start": start, "token_end": end,
-                               "token_ids": part, "text": text})
+                chunks.append(
+                    {"token_start": start, "token_end": end, "token_ids": part, "text": text}
+                )
                 start = end
                 break
         else:
@@ -47,7 +48,9 @@ def summarize(results: list[dict]) -> dict:
         exact = sum(row["exact_match"] for row in rows)
         citation_failures = sum(row["citation_failure"] for row in rows)
         return {
-            "total": total, "exact_matches": exact, "accuracy": exact / total if total else None,
+            "total": total,
+            "exact_matches": exact,
+            "accuracy": exact / total if total else None,
             "missing": sum(row["missing"] for row in rows),
             "incorrect": sum(row["incorrect"] for row in rows),
             "fabricated": sum(row["fabricated"] for row in rows),
@@ -66,8 +69,14 @@ def summarize(results: list[dict]) -> dict:
 
 class FullStreamRag:
     def __init__(
-        self, base: str, operator_key: str, agent: str, experiment: str, action: str,
-        journal: Path, consumer: Callable | None = None,
+        self,
+        base: str,
+        operator_key: str,
+        agent: str,
+        experiment: str,
+        action: str,
+        journal: Path,
+        consumer: Callable | None = None,
     ) -> None:
         if not operator_key or not agent or not experiment or not action:
             raise ValueError("RAG operator key and identities are required")
@@ -85,7 +94,8 @@ class FullStreamRag:
     def call(self, endpoint: str, payload: dict) -> dict:
         started = time.perf_counter()
         request = Request(
-            self.base + endpoint, data=json.dumps(payload).encode(),
+            self.base + endpoint,
+            data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json", "x-operator-key": self.operator_key},
             method="POST",
         )
@@ -95,19 +105,28 @@ class FullStreamRag:
             if not isinstance(result, dict):
                 raise ValueError("RAG response is not an object")
         except Exception as exc:
-            self.log(endpoint, "failed", started, error=type(exc).__name__,
-                     request_id=payload.get("request_id"))
+            self.log(
+                endpoint,
+                "failed",
+                started,
+                error=type(exc).__name__,
+                request_id=payload.get("request_id"),
+            )
             raise
         self.log(endpoint, "completed", started, request_id=payload.get("request_id"))
         return result
 
     def log(self, operation: str, status: str, started: float, **fields: object) -> None:
         event = {
-            "event_id": uuid.uuid4().hex, "experiment_id": self.experiment,
-            "action_id": self.action, "repository": "deterministic-rag-governor",
-            "operation": operation, "status": status,
+            "event_id": uuid.uuid4().hex,
+            "experiment_id": self.experiment,
+            "action_id": self.action,
+            "repository": "deterministic-rag-governor",
+            "operation": operation,
+            "status": status,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "seconds": time.perf_counter() - started, **fields,
+            "seconds": time.perf_counter() - started,
+            **fields,
         }
         record(self.journal, event)
         if self.consumer:
@@ -119,11 +138,17 @@ class FullStreamRag:
         token_hash = json_hash(tokens)
         manifest_hash = json_hash(chunks, ensure_ascii=False)
         self.call("/admin/agent", {"agent_id": self.agent})
-        result = self.call("/admin/streams", {
-            "agent_id": self.agent, "request_id": self.experiment + ":ingest",
-            "stream_id": self.experiment, "token_count": len(tokens),
-            "token_sha256": token_hash, "chunks": chunks,
-        })
+        result = self.call(
+            "/admin/streams",
+            {
+                "agent_id": self.agent,
+                "request_id": self.experiment + ":ingest",
+                "stream_id": self.experiment,
+                "token_count": len(tokens),
+                "token_sha256": token_hash,
+                "chunks": chunks,
+            },
+        )
         if (
             result.get("stream_id") != self.experiment
             or result.get("token_sha256") != token_hash
@@ -141,10 +166,15 @@ class FullStreamRag:
         results = []
         for fact in order:
             identifier = str(fact["identifier"])
-            response = self.call("/streams/search", {
-                "agent_id": self.agent, "request_id": self.experiment + ":" + uuid.uuid4().hex,
-                "stream_id": self.experiment, "query": identifier,
-            })
+            response = self.call(
+                "/streams/search",
+                {
+                    "agent_id": self.agent,
+                    "request_id": self.experiment + ":" + uuid.uuid4().hex,
+                    "stream_id": self.experiment,
+                    "query": identifier,
+                },
+            )
             if (
                 response.get("stream_id") != self.experiment
                 or response.get("token_sha256") != self.token_hash
@@ -163,13 +193,17 @@ class FullStreamRag:
             for match in matches:
                 start, end = match.get("token_start"), match.get("token_end")
                 selected = [
-                    chunk for chunk in self.chunks
-                    if start is not None and end is not None
-                    and start <= chunk["token_start"] and chunk["token_end"] <= end
+                    chunk
+                    for chunk in self.chunks
+                    if start is not None
+                    and end is not None
+                    and start <= chunk["token_start"]
+                    and chunk["token_end"] <= end
                 ]
                 source_text = "".join(chunk["text"] for chunk in selected)
                 source_valid = bool(
-                    selected and selected[0]["token_start"] == start
+                    selected
+                    and selected[0]["token_start"] == start
                     and selected[-1]["token_end"] == end
                     and source_text == match.get("text")
                 )
@@ -178,11 +212,10 @@ class FullStreamRag:
                 if found:
                     answers.add(found.group(1))
                 original = re.search(pattern, source_text)
-                fabricated |= bool(found and (original is None or original.group(1) != found.group(1)))
-                if (
-                    source_valid and found
-                    and start <= int(fact["start"]) < int(fact["end"]) <= end
-                ):
+                fabricated |= bool(
+                    found and (original is None or original.group(1) != found.group(1))
+                )
+                if source_valid and found and start <= int(fact["start"]) < int(fact["end"]) <= end:
                     citation = True
             ambiguous = len(answers) > 1
             answer = next(iter(answers)) if len(answers) == 1 else None
@@ -197,13 +230,20 @@ class FullStreamRag:
                 region = "end"
             else:
                 region = "intermediate"
-            results.append({
-                "identifier": identifier, "position": position, "position_range": region,
-                "expected": expected, "answer": answer, "exact_match": answer == expected,
-                "missing": not answers,
-                "incorrect": ambiguous or (answer is not None and answer != expected),
-                "ambiguous": ambiguous,
-                "fabricated": fabricated, "citation_failure": integrity_failed or not citation,
-                "matches": matches,
-            })
+            results.append(
+                {
+                    "identifier": identifier,
+                    "position": position,
+                    "position_range": region,
+                    "expected": expected,
+                    "answer": answer,
+                    "exact_match": answer == expected,
+                    "missing": not answers,
+                    "incorrect": ambiguous or (answer is not None and answer != expected),
+                    "ambiguous": ambiguous,
+                    "fabricated": fabricated,
+                    "citation_failure": integrity_failed or not citation,
+                    "matches": matches,
+                }
+            )
         return results

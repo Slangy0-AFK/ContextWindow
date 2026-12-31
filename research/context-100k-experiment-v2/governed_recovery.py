@@ -25,8 +25,13 @@ DENIAL_EVENTS = {
 
 
 def snapshot_rag_database(
-    source: Path, destination: Path, *, stream_id: str, token_count: int,
-    token_sha256: str, manifest_sha256: str,
+    source: Path,
+    destination: Path,
+    *,
+    stream_id: str,
+    token_count: int,
+    token_sha256: str,
+    manifest_sha256: str,
 ) -> None:
     source = source.resolve(strict=True)
     if not source.is_file() or source == destination.resolve():
@@ -50,20 +55,26 @@ def snapshot_rag_database(
                     raise ValueError("RAG snapshot does not contain exactly the expected stream")
                 rows = snapshot.execute(
                     "SELECT chunk_index, token_start, token_end, token_ids, text "
-                    "FROM stream_chunks WHERE stream_id = ? ORDER BY chunk_index", (stream_id,)
+                    "FROM stream_chunks WHERE stream_id = ? ORDER BY chunk_index",
+                    (stream_id,),
                 ).fetchall()
                 chunks, tokens = [], []
                 for index, (chunk_index, start, end, encoded, text) in enumerate(rows):
                     ids = json.loads(encoded)
                     if (
-                        chunk_index != index or start != len(tokens) or not isinstance(ids, list)
+                        chunk_index != index
+                        or start != len(tokens)
+                        or not isinstance(ids, list)
                         or any(type(value) is not int or value < 0 for value in ids)
-                        or end != start + len(ids) or end <= start or not isinstance(text, str)
+                        or end != start + len(ids)
+                        or end <= start
+                        or not isinstance(text, str)
                     ):
                         raise ValueError("RAG snapshot stream chunks are invalid")
                     tokens.extend(ids)
-                    chunks.append({"token_start": start, "token_end": end,
-                                   "token_ids": ids, "text": text})
+                    chunks.append(
+                        {"token_start": start, "token_end": end, "token_ids": ids, "text": text}
+                    )
                 token_hash = hashlib.sha256(
                     json.dumps(tokens, separators=(",", ":")).encode()
                 ).hexdigest()
@@ -74,7 +85,8 @@ def snapshot_rag_database(
                     "SELECT text FROM stream_search_index WHERE stream_id = ?", (stream_id,)
                 ).fetchall()
                 if (
-                    len(tokens) != token_count or token_hash != token_sha256
+                    len(tokens) != token_count
+                    or token_hash != token_sha256
                     or manifest_hash != manifest_sha256
                     or search != [("".join(chunk["text"] for chunk in chunks),)]
                 ):
@@ -115,9 +127,11 @@ def verify_evidence_index(root: Path) -> None:
     for line in lines:
         digest, separator, relative = line.partition("  ")
         if (
-            separator != "  " or len(digest) != 64
+            separator != "  "
+            or len(digest) != 64
             or any(char not in "0123456789abcdef" for char in digest)
-            or not relative or relative in recorded
+            or not relative
+            or relative in recorded
         ):
             raise ValueError("invalid or duplicate SHA-256 index entry")
         recorded[relative] = digest
@@ -186,8 +200,10 @@ def verify_evidence_prefixes(root: Path, index: object) -> None:
         raise ValueError("checkpoint evidence prefix index is missing")
     for relative, item in index.items():
         if (
-            not isinstance(relative, str) or not isinstance(item, dict)
-            or type(item.get("bytes")) is not int or not isinstance(item.get("sha256"), str)
+            not isinstance(relative, str)
+            or not isinstance(item, dict)
+            or type(item.get("bytes")) is not int
+            or not isinstance(item.get("sha256"), str)
         ):
             raise ValueError("checkpoint evidence prefix index is invalid")
         if evidence_prefix_hash(root, relative, item["bytes"]) != item["sha256"]:
@@ -221,23 +237,33 @@ def verify_governance_snapshot(
         base_session = f"{experiment}:{block}"
         phase = event.get("phase")
         valid_session = isinstance(session, str) and (
-            (phase in ("scheduled_wait", "scheduled_wait_completed", "scheduled_wait_interrupted")
-             and session == base_session)
+            (
+                phase
+                in ("scheduled_wait", "scheduled_wait_completed", "scheduled_wait_interrupted")
+                and session == base_session
+            )
             or (
                 session.startswith(f"{base_session}:")
                 and session.removeprefix(f"{base_session}:").isdigit()
             )
         )
         if (
-            not isinstance(event_id, str) or not event_id or event_id in seen_events
-            or event.get("experiment_id") != experiment or event.get("agent_id") != agent
-            or event.get("action") != ACTION or not isinstance(block, str) or not block
+            not isinstance(event_id, str)
+            or not event_id
+            or event_id in seen_events
+            or event.get("experiment_id") != experiment
+            or event.get("agent_id") != agent
+            or event.get("action") != ACTION
+            or not isinstance(block, str)
+            or not block
             or not valid_session
         ):
             raise ValueError("governance journal has invalid or duplicate event identity")
         seen_events.add(event_id)
         if phase not in (
-            "scheduled_wait", "scheduled_wait_completed", "scheduled_wait_interrupted",
+            "scheduled_wait",
+            "scheduled_wait_completed",
+            "scheduled_wait_interrupted",
             "authentication_refreshed",
         ):
             attempts[session].append(event)
@@ -249,7 +275,8 @@ def verify_governance_snapshot(
     for record in records:
         session = record.get("session")
         if (
-            not isinstance(session, str) or not session.startswith(f"{experiment}:")
+            not isinstance(session, str)
+            or not session.startswith(f"{experiment}:")
             or record.get("action") != ACTION
             or record.get("entity") not in ("AdmissionTicket", "TokenSpend", "AuditLog")
         ):
@@ -272,24 +299,26 @@ def verify_governance_snapshot(
         tickets = [row for row in rows if row["entity"] == "AdmissionTicket"]
         spends = [row for row in rows if row["entity"] == "TokenSpend"]
         audits = [row for row in rows if row["entity"] == "AuditLog"]
-        if any(
-            row.get("server_enforced") is not True or not row.get("row_hash")
-            for row in audits
-        ):
+        if any(row.get("server_enforced") is not True or not row.get("row_hash") for row in audits):
             raise ValueError("MathMesh audit record is not server-enforced and chained")
         audit_types = [row.get("event_type") for row in audits]
         if admission.get("admitted") is False:
             denial = DENIAL_EVENTS.get(admission.get("halted_at"))
             if (
-                phases != ["admission"] or denial is None or denial not in audit_types
-                or spends or any(row.get("rejected") is not True for row in tickets)
+                phases != ["admission"]
+                or denial is None
+                or denial not in audit_types
+                or spends
+                or any(row.get("rejected") is not True for row in tickets)
             ):
                 raise ValueError("denied admission does not match server records")
             counts["denied"] += 1
             continue
         if (
-            admission.get("admitted") is not True or admission.get("authenticated") is not True
-            or len(tickets) != 1 or tickets[0].get("consumed") is not True
+            admission.get("admitted") is not True
+            or admission.get("authenticated") is not True
+            or len(tickets) != 1
+            or tickets[0].get("consumed") is not True
             or tickets[0].get("rejected") is not False
             or not isinstance(admission.get("ticket_sha256"), str)
             or len(admission["ticket_sha256"]) != 64
@@ -301,16 +330,23 @@ def verify_governance_snapshot(
             raise ValueError("admitted attempt has no verified reservation")
         reservation = steps[1]
         if reservation.get("allowed") is False:
-            if phases != ["admission", "reservation"] or spends or "TOKEN_BUDGET_EXCEEDED" not in audit_types:
+            if (
+                phases != ["admission", "reservation"]
+                or spends
+                or "TOKEN_BUDGET_EXCEEDED" not in audit_types
+            ):
                 raise ValueError("reservation denial does not match server records")
             counts["denied"] += 1
             continue
         if (
-            reservation.get("allowed") is not True or len(spends) != 1
+            reservation.get("allowed") is not True
+            or len(spends) != 1
             or spends[0].get("id") != reservation.get("reservation_id")
-            or "TOKEN_RESERVED" not in audit_types or "TOKEN_RECONCILED" not in audit_types
+            or "TOKEN_RESERVED" not in audit_types
+            or "TOKEN_RECONCILED" not in audit_types
             or "TOKEN_REFUNDED" in audit_types
-            or phases not in (
+            or phases
+            not in (
                 ["admission", "reservation", "forward_started", "settled", "forward_completed"],
                 ["admission", "reservation", "forward_started", "settled", "forward_failed"],
             )
@@ -321,7 +357,8 @@ def verify_governance_snapshot(
         if (
             settled.get("reservation_id") != spend["id"]
             or settled.get("status") != ("failed" if failed else "completed")
-            or spend.get("phase") != "actual" or spend.get("usage_source") != "conservative"
+            or spend.get("phase") != "actual"
+            or spend.get("usage_source") != "conservative"
             or spend.get("tokens_total") != settled.get("charged_tokens")
             or not isinstance(spend.get("tokens_in"), int)
             or not isinstance(spend.get("tokens_out"), int)
@@ -340,21 +377,34 @@ def verify_governance_snapshot(
 
 
 def verify_event_coverage(
-    zeta: list[dict[str, Any]], mathmesh: list[dict[str, Any]],
-    stability: list[dict[str, Any]], rag: list[dict[str, Any]], recall: list[dict[str, Any]],
-    *, experiment: str, action: str, require_rag: bool, require_forward_samples: bool = False,
+    zeta: list[dict[str, Any]],
+    mathmesh: list[dict[str, Any]],
+    stability: list[dict[str, Any]],
+    rag: list[dict[str, Any]],
+    recall: list[dict[str, Any]],
+    *,
+    experiment: str,
+    action: str,
+    require_rag: bool,
+    require_forward_samples: bool = False,
 ) -> dict[str, int]:
     sources: dict[str, dict[str, Any]] = {}
     for repository, events in (
-        ("zeta-scaling-toolkit", zeta), ("mathmesh-governor", mathmesh),
-        ("System-Stability-Toolkit", stability), ("deterministic-rag-governor", rag),
+        ("zeta-scaling-toolkit", zeta),
+        ("mathmesh-governor", mathmesh),
+        ("System-Stability-Toolkit", stability),
+        ("deterministic-rag-governor", rag),
     ):
         for event in events:
             event_id = event.get("event_id")
             if (
-                not isinstance(event_id, str) or not event_id or event_id in sources
-                or event.get("experiment_id") != experiment or event.get("action_id") != action
-                or event.get("repository") != repository or not event.get("operation")
+                not isinstance(event_id, str)
+                or not event_id
+                or event_id in sources
+                or event.get("experiment_id") != experiment
+                or event.get("action_id") != action
+                or event.get("repository") != repository
+                or not event.get("operation")
             ):
                 raise ValueError("cross-system source event identity is invalid or duplicated")
             sources[event_id] = event
@@ -363,8 +413,11 @@ def verify_event_coverage(
     for event in recall:
         event_id = event.get("event_id")
         if (
-            not isinstance(event_id, str) or not event_id or event_id in receipt_ids
-            or event.get("experiment_id") != experiment or event.get("action_id") != action
+            not isinstance(event_id, str)
+            or not event_id
+            or event_id in receipt_ids
+            or event.get("experiment_id") != experiment
+            or event.get("action_id") != action
             or event.get("repository") != "Recall-"
         ):
             raise ValueError("Recall event identity is invalid or duplicated")
@@ -382,10 +435,13 @@ def verify_event_coverage(
         if (
             event["operation"] != ("zeta_event_received" if is_zeta else "system_event_received")
             or details.get("source_operation") != source["operation"]
-            or (not is_zeta and (
-                details.get("source_repository") != source["repository"]
-                or details.get("source_event") != source
-            ))
+            or (
+                not is_zeta
+                and (
+                    details.get("source_repository") != source["repository"]
+                    or details.get("source_event") != source
+                )
+            )
         ):
             raise ValueError("Recall receipt does not match its source event")
         receipts[source_id] = event
@@ -395,7 +451,8 @@ def verify_event_coverage(
     zeta_ids = {event["event_id"] for event in zeta}
     monitored = [
         event.get("details", {}).get("source_event_id")
-        for event in stability if event.get("operation") == "zeta_event_received"
+        for event in stability
+        if event.get("operation") == "zeta_event_received"
     ]
     if len(monitored) != len(zeta_ids) or set(monitored) != zeta_ids:
         raise ValueError("System-Stability did not receive every Zeta event exactly once")
@@ -403,21 +460,25 @@ def verify_event_coverage(
     if samples == 0:
         raise ValueError("System-Stability did not record resource measurements")
     forwards = {
-        event["event_id"]: event for event in mathmesh
+        event["event_id"]: event
+        for event in mathmesh
         if event.get("phase") in ("forward_completed", "forward_failed")
     }
     forward_samples = [
-        event.get("details", {}) for event in stability
+        event.get("details", {})
+        for event in stability
         if event.get("operation") == "resource_sample"
         and event.get("details", {}).get("source_event_id") is not None
     ]
     if require_forward_samples:
         sample_ids = [details.get("source_event_id") for details in forward_samples]
         if (
-            len(sample_ids) != len(forwards) or set(sample_ids) != set(forwards)
+            len(sample_ids) != len(forwards)
+            or set(sample_ids) != set(forwards)
             or any(
                 details.get("mathmesh_block") != forwards[details["source_event_id"]].get("block")
-                for details in forward_samples if details.get("source_event_id") in forwards
+                for details in forward_samples
+                if details.get("source_event_id") in forwards
             )
         ):
             raise ValueError("System-Stability did not sample every governed forward exactly once")
@@ -432,18 +493,24 @@ def verify_event_coverage(
         details = event.get("details", {})
         block = details.get("mathmesh_block")
         if (
-            block not in completed or block in matched
+            block not in completed
+            or block in matched
             or details.get("input_tokens") != completed[block].get("input_tokens")
         ):
             raise ValueError("Zeta inference block does not match a completed MathMesh forward")
         matched.add(block)
     if require_rag and not all(
-        any(event.get("operation") == operation and event.get("status") == "completed" for event in rag)
+        any(
+            event.get("operation") == operation and event.get("status") == "completed"
+            for event in rag
+        )
         for operation in ("/admin/streams", "/streams/search")
     ):
         raise ValueError("full-stream RAG indexing and retrieval were not both exercised")
     return {
-        "source_events": len(sources), "zeta_model_blocks": len(blocks),
-        "resource_samples": samples, "forward_resource_samples": len(forward_samples),
+        "source_events": len(sources),
+        "zeta_model_blocks": len(blocks),
+        "resource_samples": samples,
+        "forward_resource_samples": len(forward_samples),
         "rag_events": len(rag),
     }

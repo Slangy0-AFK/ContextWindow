@@ -21,7 +21,10 @@ class RefreshingAdmission:
     """Reauthenticate without changing the server's 12-hour session limit."""
 
     def __init__(
-        self, login: Callable, admit: Callable, on_refresh: Callable,
+        self,
+        login: Callable,
+        admit: Callable,
+        on_refresh: Callable,
         clock: Callable = time.monotonic,
     ) -> None:
         self.login = login
@@ -79,11 +82,19 @@ class GovernedForward:
     def log(self, block: str, phase: str, **fields: object) -> None:
         event = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "event_id": uuid.uuid4().hex, "experiment_id": self.session,
-            "action_id": self.action_id, "operation": phase,
-            "repository": "mathmesh-governor", "harness": "admission-settlement",
-            "agent_id": self.agent, "session": f"{self.session}:{block}", "block": block,
-            "action": ACTION, "phase": phase, "workload": self.workload, **fields,
+            "event_id": uuid.uuid4().hex,
+            "experiment_id": self.session,
+            "action_id": self.action_id,
+            "operation": phase,
+            "repository": "mathmesh-governor",
+            "harness": "admission-settlement",
+            "agent_id": self.agent,
+            "session": f"{self.session}:{block}",
+            "block": block,
+            "action": ACTION,
+            "phase": phase,
+            "workload": self.workload,
+            **fields,
         }
         record(self.journal, event)
         if self.consumer:
@@ -98,21 +109,33 @@ class GovernedForward:
         try:
             self.sleep(seconds)
         except BaseException as exc:
-            self.log(block, "scheduled_wait_interrupted", elapsed_seconds=self.clock() - started,
-                     error=type(exc).__name__, **fields)
+            self.log(
+                block,
+                "scheduled_wait_interrupted",
+                elapsed_seconds=self.clock() - started,
+                error=type(exc).__name__,
+                **fields,
+            )
             raise
-        self.log(block, "scheduled_wait_completed", elapsed_seconds=self.clock() - started, **fields)
+        self.log(
+            block, "scheduled_wait_completed", elapsed_seconds=self.clock() - started, **fields
+        )
 
     @staticmethod
     def check_policy(policy: object) -> None:
         if not isinstance(policy, dict) or any(
             policy.get(name) != expected
             for name, expected in {
-                "max_tokens_per_request": 6000, "max_tokens_per_window": 40000,
-                "token_window_seconds": 3600, "window_seconds": 60,
-                "max_runs_per_window": 20, "loop_repeat_limit": 3,
-                "enforce_token_budget": True, "require_agent_key": True,
-                "require_grounding": True, "kill_all": False,
+                "max_tokens_per_request": 6000,
+                "max_tokens_per_window": 40000,
+                "token_window_seconds": 3600,
+                "window_seconds": 60,
+                "max_runs_per_window": 20,
+                "loop_repeat_limit": 3,
+                "enforce_token_budget": True,
+                "require_agent_key": True,
+                "require_grounding": True,
+                "kill_all": False,
             }.items()
         ):
             raise RuntimeError("MathMesh policy differs from required safeguards")
@@ -167,18 +190,27 @@ class GovernedForward:
             try:
                 verdict = self.admit(attempt_session)
             except Exception as exc:
-                self.log(block, "admission_failed", session=attempt_session,
-                         error=type(exc).__name__)
+                self.log(
+                    block, "admission_failed", session=attempt_session, error=type(exc).__name__
+                )
                 raise
             ticket = verdict.get("ticket")
-            self.log(block, "admission", session=attempt_session, admitted=verdict.get("admitted"),
-                     authenticated=verdict.get("authenticated"),
-                     reason=verdict.get("reason"), nonce=verdict.get("nonce"),
-                     halted_at=verdict.get("haltedAt"),
-                     input_tokens=int(tokens.numel()), logical_input_tokens=logical_tokens,
-                     ticket_sha256=hashlib.sha256(ticket.encode()).hexdigest()
-                     if isinstance(ticket, str) and ticket else None,
-                     seconds=self.clock() - request_started)
+            self.log(
+                block,
+                "admission",
+                session=attempt_session,
+                admitted=verdict.get("admitted"),
+                authenticated=verdict.get("authenticated"),
+                reason=verdict.get("reason"),
+                nonce=verdict.get("nonce"),
+                halted_at=verdict.get("haltedAt"),
+                input_tokens=int(tokens.numel()),
+                logical_input_tokens=logical_tokens,
+                ticket_sha256=hashlib.sha256(ticket.encode()).hexdigest()
+                if isinstance(ticket, str) and ticket
+                else None,
+                seconds=self.clock() - request_started,
+            )
             try:
                 self.check_policy(verdict.get("policy"))
             except RuntimeError as exc:
@@ -192,27 +224,49 @@ class GovernedForward:
                     continue
                 raise PermissionError(f"MathMesh admission denied at {gate}")
             self.admissions.append(self.clock())
-            if verdict.get("authenticated") is not True or not isinstance(ticket, str) or not ticket:
+            if (
+                verdict.get("authenticated") is not True
+                or not isinstance(ticket, str)
+                or not ticket
+            ):
                 self.log(block, "authorization_failed", session=attempt_session)
                 raise PermissionError("MathMesh admission was not authenticated")
             reservation_started = self.clock()
             try:
-                reservation = self.budget({
-                    "operation": "reserve", "agentId": self.agent, "runId": attempt_session,
-                    "action": ACTION, "ticket": ticket, "prompt": prompt,
-                    "expectedOutputChars": 4, "minimumInputTokens": logical_tokens,
-                })
+                reservation = self.budget(
+                    {
+                        "operation": "reserve",
+                        "agentId": self.agent,
+                        "runId": attempt_session,
+                        "action": ACTION,
+                        "ticket": ticket,
+                        "prompt": prompt,
+                        "expectedOutputChars": 4,
+                        "minimumInputTokens": logical_tokens,
+                    }
+                )
             except Exception as exc:
-                self.log(block, "reservation_failed", session=attempt_session,
-                         error=type(exc).__name__)
+                self.log(
+                    block, "reservation_failed", session=attempt_session, error=type(exc).__name__
+                )
                 raise
-            self.log(block, "reservation", session=attempt_session, allowed=reservation.get("allowed"),
-                     reservation_id=reservation.get("reservationId"),
-                     requested=reservation.get("requested"), reason=reservation.get("reason"),
-                     seconds=self.clock() - reservation_started)
+            self.log(
+                block,
+                "reservation",
+                session=attempt_session,
+                allowed=reservation.get("allowed"),
+                reservation_id=reservation.get("reservationId"),
+                requested=reservation.get("requested"),
+                reason=reservation.get("reason"),
+                seconds=self.clock() - reservation_started,
+            )
             if reservation.get("allowed") is not True:
                 requested = reservation.get("requested")
-                if reservation.get("allowed") is not False or type(requested) is not int or requested < 0:
+                if (
+                    reservation.get("allowed") is not False
+                    or type(requested) is not int
+                    or requested < 0
+                ):
                     raise RuntimeError("invalid MathMesh reservation denial")
                 if requested > 6000:
                     raise PermissionError("MathMesh denied the per-request budget")
@@ -222,12 +276,19 @@ class GovernedForward:
             reservation_id = reservation.get("reservationId")
             if (
                 not isinstance(reserved, int)
-                or reserved < logical_tokens + OUTPUT_RESERVATION_TOKENS or not reservation_id
+                or reserved < logical_tokens + OUTPUT_RESERVATION_TOKENS
+                or not reservation_id
             ):
                 raise RuntimeError("invalid MathMesh reservation")
             break
-        self.log(block, "forward_started", session=attempt_session, input_tokens=int(tokens.numel()),
-                 logical_input_tokens=logical_tokens, reserved_tokens=reserved)
+        self.log(
+            block,
+            "forward_started",
+            session=attempt_session,
+            input_tokens=int(tokens.numel()),
+            logical_input_tokens=logical_tokens,
+            reserved_tokens=reserved,
+        )
         forward_started = self.clock()
         try:
             result = original(*args, **kwargs)
@@ -235,44 +296,92 @@ class GovernedForward:
             inference_seconds = self.clock() - forward_started
             try:
                 self._settle(
-                    block, attempt_session, reservation_id, prompt, reserved,
-                    OUTPUT_RESERVATION_TOKENS, "failed",
+                    block,
+                    attempt_session,
+                    reservation_id,
+                    prompt,
+                    reserved,
+                    OUTPUT_RESERVATION_TOKENS,
+                    "failed",
                 )
             except Exception as settlement_error:
-                self.log(block, "settlement_failed", session=attempt_session,
-                         error=type(settlement_error).__name__)
+                self.log(
+                    block,
+                    "settlement_failed",
+                    session=attempt_session,
+                    error=type(settlement_error).__name__,
+                )
                 raise RuntimeError("failed forward and settlement; stop the experiment") from exc
-            self.log(block, "forward_failed", session=attempt_session, error=type(exc).__name__,
-                     inference_seconds=inference_seconds)
+            self.log(
+                block,
+                "forward_failed",
+                session=attempt_session,
+                error=type(exc).__name__,
+                inference_seconds=inference_seconds,
+            )
             raise
         inference_seconds = self.clock() - forward_started
         self._settle(block, attempt_session, reservation_id, prompt, reserved, batch, "completed")
-        self.log(block, "forward_completed", session=attempt_session, input_tokens=int(tokens.numel()),
-                 logical_input_tokens=logical_tokens, output_tokens_charged=batch,
-                 inference_seconds=inference_seconds,
-                 total_seconds=self.clock() - started)
+        self.log(
+            block,
+            "forward_completed",
+            session=attempt_session,
+            input_tokens=int(tokens.numel()),
+            logical_input_tokens=logical_tokens,
+            output_tokens_charged=batch,
+            inference_seconds=inference_seconds,
+            total_seconds=self.clock() - started,
+        )
         self.completed_block = (block, int(tokens.numel()))
         return result
 
-    def _settle(self, block: str, session: str, reservation_id: str, prompt: str,
-                reserved: int, output_tokens: int, status: str) -> None:
+    def _settle(
+        self,
+        block: str,
+        session: str,
+        reservation_id: str,
+        prompt: str,
+        reserved: int,
+        output_tokens: int,
+        status: str,
+    ) -> None:
         settlement_started = self.clock()
         try:
-            result = self.budget({
-                "operation": "settle", "agentId": self.agent, "runId": session,
-                "action": ACTION, "reservationId": reservation_id, "prompt": prompt,
-                "answer": "", "conservativeUsage": {
-                    "input": reserved - OUTPUT_RESERVATION_TOKENS, "output": output_tokens,
-                },
-            })
+            result = self.budget(
+                {
+                    "operation": "settle",
+                    "agentId": self.agent,
+                    "runId": session,
+                    "action": ACTION,
+                    "reservationId": reservation_id,
+                    "prompt": prompt,
+                    "answer": "",
+                    "conservativeUsage": {
+                        "input": reserved - OUTPUT_RESERVATION_TOKENS,
+                        "output": output_tokens,
+                    },
+                }
+            )
             if (
                 result.get("usageSource") != "conservative"
                 or result.get("tokens") != reserved - OUTPUT_RESERVATION_TOKENS + output_tokens
             ):
                 raise RuntimeError("MathMesh did not confirm the requested settlement")
         except Exception as exc:
-            self.log(block, "settlement_failed", session=session, reservation_id=reservation_id,
-                     error=type(exc).__name__)
+            self.log(
+                block,
+                "settlement_failed",
+                session=session,
+                reservation_id=reservation_id,
+                error=type(exc).__name__,
+            )
             raise
-        self.log(block, "settled", session=session, reservation_id=reservation_id, status=status,
-                 charged_tokens=result["tokens"], seconds=self.clock() - settlement_started)
+        self.log(
+            block,
+            "settled",
+            session=session,
+            reservation_id=reservation_id,
+            status=status,
+            charged_tokens=result["tokens"],
+            seconds=self.clock() - settlement_started,
+        )

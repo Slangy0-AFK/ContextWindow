@@ -32,8 +32,11 @@ def plan_runs(seeds: list[int]) -> list[RunPlan]:
         rng = random.Random(seed)
         positions = []
         for low, high in (
-            (128, 9_999), (10_000, 89_999), (90_000, 109_999),
-            (110_000, 189_999), (190_000, 199_499),
+            (128, 9_999),
+            (10_000, 89_999),
+            (90_000, 109_999),
+            (110_000, 189_999),
+            (190_000, 199_499),
         ):
             for _ in range(1000):
                 position = rng.randint(low, high)
@@ -65,7 +68,10 @@ def verify_independence(runs: list[Dataset]) -> None:
         starts = []
         for fact in facts:
             identifier, value, start, end = (
-                fact["identifier"], fact["value"], fact["start"], fact["end"]
+                fact["identifier"],
+                fact["value"],
+                fact["start"],
+                fact["end"],
             )
             if not identifier or not value or not 0 <= start < end <= 200_000:
                 raise ValueError("fact identifiers, values and token spans must be valid")
@@ -76,9 +82,11 @@ def verify_independence(runs: list[Dataset]) -> None:
             values.add(value)
             positions.update(span)
             starts.append(start)
-        if not (any(0 <= start < 10_000 for start in starts)
-                and any(90_000 <= start < 110_000 for start in starts)
-                and any(190_000 <= start < 200_000 for start in starts)
-                and any(10_000 <= start < 90_000 for start in starts)
-                and any(110_000 <= start < 190_000 for start in starts)):
+        if not (
+            any(0 <= start < 10_000 for start in starts)
+            and any(90_000 <= start < 110_000 for start in starts)
+            and any(190_000 <= start < 200_000 for start in starts)
+            and any(10_000 <= start < 90_000 for start in starts)
+            and any(110_000 <= start < 190_000 for start in starts)
+        ):
             raise ValueError("fact coverage is missing a required position range")

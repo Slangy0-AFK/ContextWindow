@@ -1310,7 +1310,9 @@ def test_streaming_kv_cache_block_append_matches_single_position_appends():
     blockwise = StreamingKVCache(window=3, sink_tokens=2)
     for start, end in ((0, 4), (4, 5), (5, 8)):
         for position in range(start, end):
-            sequential.append(keys[..., position : position + 1, :], values[..., position : position + 1, :])
+            sequential.append(
+                keys[..., position : position + 1, :], values[..., position : position + 1, :]
+            )
         blockwise.append_block(keys[..., start:end, :], values[..., start:end, :])
 
     assert blockwise.next_position == sequential.next_position == 8

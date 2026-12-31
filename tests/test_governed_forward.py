@@ -25,10 +25,16 @@ from governed_recovery import (  # noqa: E402
 )
 
 POLICY = {
-    "max_tokens_per_request": 6000, "max_tokens_per_window": 40000,
-    "token_window_seconds": 3600, "window_seconds": 60, "max_runs_per_window": 20,
-    "loop_repeat_limit": 3, "enforce_token_budget": True, "require_agent_key": True,
-    "require_grounding": True, "kill_all": False,
+    "max_tokens_per_request": 6000,
+    "max_tokens_per_window": 40000,
+    "token_window_seconds": 3600,
+    "window_seconds": 60,
+    "max_runs_per_window": 20,
+    "loop_repeat_limit": 3,
+    "enforce_token_budget": True,
+    "require_agent_key": True,
+    "require_grounding": True,
+    "kill_all": False,
 }
 
 
@@ -51,8 +57,9 @@ def test_admission_refreshes_authentication_before_server_session_expires():
         admissions.append((token, session))
         return {"admitted": True}
 
-    client = RefreshingAdmission(login, admit, lambda session: refreshes.append(session),
-                                 clock=lambda: now[0])
+    client = RefreshingAdmission(
+        login, admit, lambda session: refreshes.append(session), clock=lambda: now[0]
+    )
     client("first")
     now[0] = 11 * 3600 - 1
     client("second")
@@ -76,16 +83,24 @@ def make_governor(tmp_path, *, admitted=True, policy=POLICY, budget_override=Non
     calls = []
 
     def admit(_session):
-        return {"admitted": admitted, "authenticated": admitted, "policy": policy,
-                "haltedAt": "Tool Gate", "ticket": "ticket"}
+        return {
+            "admitted": admitted,
+            "authenticated": admitted,
+            "policy": policy,
+            "haltedAt": "Tool Gate",
+            "ticket": "ticket",
+        }
 
     def budget(request):
         calls.append(request)
         if budget_override:
             return budget_override(request)
         if request["operation"] == "reserve":
-            return {"allowed": True, "requested": request["minimumInputTokens"] + 256,
-                    "reservationId": "reservation"}
+            return {
+                "allowed": True,
+                "requested": request["minimumInputTokens"] + 256,
+                "reservationId": "reservation",
+            }
         usage = request["conservativeUsage"]
         return {"usageSource": "conservative", "tokens": usage["input"] + usage["output"]}
 
@@ -112,7 +127,11 @@ def test_forward_is_admitted_reserved_and_settled_with_context(tmp_path):
     assert calls[1]["conservativeUsage"] == {"input": 5, "output": 1}
     events = [json.loads(line) for line in governor.journal.read_text().splitlines()]
     assert [event["phase"] for event in events] == [
-        "admission", "reservation", "forward_started", "settled", "forward_completed"
+        "admission",
+        "reservation",
+        "forward_started",
+        "settled",
+        "forward_completed",
     ]
     assert events[0]["input_tokens"] == 2
     assert events[0]["logical_input_tokens"] == 5
@@ -124,7 +143,9 @@ def test_forward_is_admitted_reserved_and_settled_with_context(tmp_path):
         governor.consume_completed_block(2)
 
 
-@pytest.mark.parametrize("admitted,policy", [(False, POLICY), (True, {**POLICY, "max_tokens_per_request": 6001})])
+@pytest.mark.parametrize(
+    "admitted,policy", [(False, POLICY), (True, {**POLICY, "max_tokens_per_request": 6001})]
+)
 def test_denial_or_changed_policy_never_executes_forward(tmp_path, admitted, policy):
     governor, calls = make_governor(tmp_path, admitted=admitted, policy=policy)
     invoked = []
@@ -163,7 +184,9 @@ def test_invalid_reservation_denial_does_not_schedule_a_retry(tmp_path):
         tmp_path, budget_override=lambda _: {"allowed": False, "requested": None}
     )
     with pytest.raises(RuntimeError, match="invalid MathMesh reservation denial"):
-        governor.forward(lambda *_: pytest.fail("forward executed"), Tokenizer(), torch.tensor([[1]]))
+        governor.forward(
+            lambda *_: pytest.fail("forward executed"), Tokenizer(), torch.tensor([[1]])
+        )
 
 
 def test_budget_retry_has_a_distinct_auditable_admission_session(tmp_path):
@@ -173,8 +196,12 @@ def test_budget_retry_has_a_distinct_auditable_admission_session(tmp_path):
 
     def admit(session):
         sessions.append(session)
-        return {"admitted": True, "authenticated": True, "policy": POLICY,
-                "ticket": f"ticket-{len(sessions)}"}
+        return {
+            "admitted": True,
+            "authenticated": True,
+            "policy": POLICY,
+            "ticket": f"ticket-{len(sessions)}",
+        }
 
     def budget(request):
         requests.append(request)
@@ -188,7 +215,12 @@ def test_budget_retry_has_a_distinct_auditable_admission_session(tmp_path):
         now[0] += seconds
 
     governor = GovernedForward(
-        "agent", "run", tmp_path / "events.jsonl", admit, budget, sleep=sleep,
+        "agent",
+        "run",
+        tmp_path / "events.jsonl",
+        admit,
+        budget,
+        sleep=sleep,
         clock=lambda: now[0],
     )
     governor.forward(lambda *_: None, Tokenizer(), torch.tensor([[1]]))
@@ -261,17 +293,29 @@ def test_rag_snapshot_includes_live_wal_and_rejects_other_streams(tmp_path):
     ).hexdigest()
     with closing(sqlite3.connect(source)) as db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.execute("CREATE TABLE streams (stream_id TEXT, token_count INTEGER, "
-                   "token_sha256 TEXT, manifest_sha256 TEXT)")
-        db.execute("CREATE TABLE stream_chunks (stream_id TEXT, chunk_index INTEGER, "
-                   "token_start INTEGER, token_end INTEGER, token_ids TEXT, text TEXT)")
+        db.execute(
+            "CREATE TABLE streams (stream_id TEXT, token_count INTEGER, "
+            "token_sha256 TEXT, manifest_sha256 TEXT)"
+        )
+        db.execute(
+            "CREATE TABLE stream_chunks (stream_id TEXT, chunk_index INTEGER, "
+            "token_start INTEGER, token_end INTEGER, token_ids TEXT, text TEXT)"
+        )
         db.execute("CREATE TABLE stream_search_index (stream_id TEXT, text TEXT)")
         db.execute("INSERT INTO streams VALUES (?, ?, ?, ?)", ("run", 2, token_hash, manifest_hash))
-        db.execute("INSERT INTO stream_chunks VALUES (?, ?, ?, ?, ?, ?)", ("run", 0, 0, 2, "[1,2]", "ab"))
+        db.execute(
+            "INSERT INTO stream_chunks VALUES (?, ?, ?, ?, ?, ?)", ("run", 0, 0, 2, "[1,2]", "ab")
+        )
         db.execute("INSERT INTO stream_search_index VALUES (?, ?)", ("run", "ab"))
         db.commit()
-        snapshot_rag_database(source, snapshot, stream_id="run", token_count=2,
-                              token_sha256=token_hash, manifest_sha256=manifest_hash)
+        snapshot_rag_database(
+            source,
+            snapshot,
+            stream_id="run",
+            token_count=2,
+            token_sha256=token_hash,
+            manifest_sha256=manifest_hash,
+        )
         with closing(sqlite3.connect(snapshot)) as saved:
             assert saved.execute("SELECT * FROM streams").fetchall() == [
                 ("run", 2, token_hash, manifest_hash)
@@ -279,18 +323,36 @@ def test_rag_snapshot_includes_live_wal_and_rejects_other_streams(tmp_path):
         db.execute("UPDATE stream_chunks SET text = 'tampered'")
         db.commit()
         with pytest.raises(ValueError, match="contents do not match"):
-            snapshot_rag_database(source, tmp_path / "tampered.db", stream_id="run", token_count=2,
-                                  token_sha256=token_hash, manifest_sha256=manifest_hash)
+            snapshot_rag_database(
+                source,
+                tmp_path / "tampered.db",
+                stream_id="run",
+                token_count=2,
+                token_sha256=token_hash,
+                manifest_sha256=manifest_hash,
+            )
         db.execute("UPDATE stream_chunks SET text = 'ab'")
         db.execute("INSERT INTO streams VALUES (?, ?, ?, ?)", ("other", 1, "x", "y"))
         db.commit()
         with pytest.raises(ValueError, match="exactly the expected stream"):
-            snapshot_rag_database(source, tmp_path / "bad.db", stream_id="run", token_count=2,
-                                  token_sha256=token_hash, manifest_sha256=manifest_hash)
+            snapshot_rag_database(
+                source,
+                tmp_path / "bad.db",
+                stream_id="run",
+                token_count=2,
+                token_sha256=token_hash,
+                manifest_sha256=manifest_hash,
+            )
     assert not (tmp_path / "bad.db").exists()
     with pytest.raises(FileExistsError):
-        snapshot_rag_database(source, snapshot, stream_id="run", token_count=2,
-                              token_sha256=token_hash, manifest_sha256=manifest_hash)
+        snapshot_rag_database(
+            source,
+            snapshot,
+            stream_id="run",
+            token_count=2,
+            token_sha256=token_hash,
+            manifest_sha256=manifest_hash,
+        )
 
 
 def test_evidence_index_detects_changes_extra_files_and_symlinks(tmp_path):
@@ -299,7 +361,9 @@ def test_evidence_index_detects_changes_extra_files_and_symlinks(tmp_path):
     evidence.write_text("first\n", encoding="utf-8")
     write_evidence_index(tmp_path)
     verify_evidence_index(tmp_path)
-    subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(
+        ["sha256sum", "--check", "SHA256SUMS"], cwd=tmp_path, check=True, capture_output=True
+    )
     with pytest.raises(FileExistsError):
         write_evidence_index(tmp_path)
     evidence.write_text("changed\n", encoding="utf-8")
@@ -326,28 +390,55 @@ def test_recovery_reconciles_every_forward_and_rejects_missing_or_orphaned_recor
     snapshot = {
         "chain": {"ok": True, "checked": 3},
         "records": [
-            {**common, "entity": "AdmissionTicket", "consumed": True, "rejected": False,
-             "ticket_sha256": admission["ticket_sha256"]},
-            {**common, "entity": "TokenSpend", "id": reservation["reservation_id"],
-             "phase": "actual", "usage_source": "conservative", "tokens_in": 1,
-             "tokens_out": 1, "tokens_total": 2},
-            *[{**common, "entity": "AuditLog", "event_type": kind, "row_hash": "hash",
-               "server_enforced": True}
-              for kind in ("ADMISSION_PASS", "TOKEN_RESERVED", "TOKEN_RECONCILED")],
+            {
+                **common,
+                "entity": "AdmissionTicket",
+                "consumed": True,
+                "rejected": False,
+                "ticket_sha256": admission["ticket_sha256"],
+            },
+            {
+                **common,
+                "entity": "TokenSpend",
+                "id": reservation["reservation_id"],
+                "phase": "actual",
+                "usage_source": "conservative",
+                "tokens_in": 1,
+                "tokens_out": 1,
+                "tokens_total": 2,
+            },
+            *[
+                {
+                    **common,
+                    "entity": "AuditLog",
+                    "event_type": kind,
+                    "row_hash": "hash",
+                    "server_enforced": True,
+                }
+                for kind in ("ADMISSION_PASS", "TOKEN_RESERVED", "TOKEN_RECONCILED")
+            ],
         ],
     }
     assert verify_governance_snapshot(events, snapshot, experiment="run", agent="agent") == {
-        "attempts": 1, "completed": 1, "failed": 0, "denied": 0,
+        "attempts": 1,
+        "completed": 1,
+        "failed": 0,
+        "denied": 0,
     }
+
     def interrupt(_seconds):
         raise KeyboardInterrupt
+
     governor.sleep = interrupt
     with pytest.raises(KeyboardInterrupt):
         governor.wait("waiting", 60, "loop window")
     interrupted = [json.loads(line) for line in governor.journal.read_text().splitlines()]
-    assert verify_governance_snapshot(
-        interrupted, snapshot, experiment="run", agent="agent"
-    )["completed"] == 1
+    assert (
+        verify_governance_snapshot(interrupted, snapshot, experiment="run", agent="agent")[
+            "completed"
+        ]
+        == 1
+    )
     with pytest.raises(ValueError, match="settlement"):
         verify_governance_snapshot(events[:-1], snapshot, experiment="run", agent="agent")
     snapshot["records"].append({**common, "session": "run:orphan:1", "entity": "AuditLog"})
@@ -358,32 +449,70 @@ def test_recovery_reconciles_every_forward_and_rejects_missing_or_orphaned_recor
 def test_recovery_reconciles_authoritative_denial_without_inference(tmp_path):
     governor, _ = make_governor(tmp_path, admitted=False)
     with pytest.raises(PermissionError):
-        governor.forward(lambda *_: pytest.fail("denied forward ran"), Tokenizer(), torch.tensor([[1]]))
+        governor.forward(
+            lambda *_: pytest.fail("denied forward ran"), Tokenizer(), torch.tensor([[1]])
+        )
     events = [json.loads(line) for line in governor.journal.read_text().splitlines()]
     snapshot = {
         "chain": {"ok": True, "checked": 1},
         "records": [
-            {"session": events[0]["session"], "action": "zeta_retrieval", "entity": "AuditLog",
-             "event_type": "TOOL_GATE_DENIED", "row_hash": "hash", "server_enforced": True},
+            {
+                "session": events[0]["session"],
+                "action": "zeta_retrieval",
+                "entity": "AuditLog",
+                "event_type": "TOOL_GATE_DENIED",
+                "row_hash": "hash",
+                "server_enforced": True,
+            },
         ],
     }
-    assert verify_governance_snapshot(events, snapshot, experiment="run", agent="agent")["denied"] == 1
+    assert (
+        verify_governance_snapshot(events, snapshot, experiment="run", agent="agent")["denied"] == 1
+    )
 
 
 def test_cross_system_coverage_rejects_missing_or_duplicated_deliveries():
     def event(event_id, repository, operation, **extra):
-        return {"event_id": event_id, "experiment_id": "run", "action_id": "attempt",
-                "repository": repository, "operation": operation, **extra}
+        return {
+            "event_id": event_id,
+            "experiment_id": "run",
+            "action_id": "attempt",
+            "repository": repository,
+            "operation": operation,
+            **extra,
+        }
 
-    zeta = [event("z", "zeta-scaling-toolkit", "model_block_forward",
-                  details={"mathmesh_block": "block", "input_tokens": 2})]
-    math = [event("m", "mathmesh-governor", "forward_completed",
-                  phase="forward_completed", block="block", input_tokens=2)]
+    zeta = [
+        event(
+            "z",
+            "zeta-scaling-toolkit",
+            "model_block_forward",
+            details={"mathmesh_block": "block", "input_tokens": 2},
+        )
+    ]
+    math = [
+        event(
+            "m",
+            "mathmesh-governor",
+            "forward_completed",
+            phase="forward_completed",
+            block="block",
+            input_tokens=2,
+        )
+    ]
     stability = [
-        event("s", "System-Stability-Toolkit", "resource_sample",
-              details={"source_event_id": "m", "mathmesh_block": "block"}),
-        event("s2", "System-Stability-Toolkit", "zeta_event_received",
-              details={"source_event_id": "z"}),
+        event(
+            "s",
+            "System-Stability-Toolkit",
+            "resource_sample",
+            details={"source_event_id": "m", "mathmesh_block": "block"},
+        ),
+        event(
+            "s2",
+            "System-Stability-Toolkit",
+            "zeta_event_received",
+            details={"source_event_id": "z"},
+        ),
     ]
     rag = [
         event("r1", "deterministic-rag-governor", "/admin/streams", status="completed"),
@@ -399,48 +528,132 @@ def test_cross_system_coverage_rejects_missing_or_duplicated_deliveries():
             details.update(source_repository=source["repository"], source_event=source)
         recall.append(event("receipt-" + source["event_id"], "Recall-", operation, details=details))
     result = verify_event_coverage(
-        zeta, math, stability, rag, recall, experiment="run", action="attempt",
-        require_rag=True, require_forward_samples=True,
+        zeta,
+        math,
+        stability,
+        rag,
+        recall,
+        experiment="run",
+        action="attempt",
+        require_rag=True,
+        require_forward_samples=True,
     )
     assert result["source_events"] == 6 and result["zeta_model_blocks"] == 1
     assert result["forward_resource_samples"] == 1
     stability[0]["details"]["mathmesh_block"] = "wrong"
     with pytest.raises(ValueError, match="sample every governed forward"):
-        verify_event_coverage(zeta, math, stability, rag, recall, experiment="run",
-                              action="attempt", require_rag=True, require_forward_samples=True)
+        verify_event_coverage(
+            zeta,
+            math,
+            stability,
+            rag,
+            recall,
+            experiment="run",
+            action="attempt",
+            require_rag=True,
+            require_forward_samples=True,
+        )
     stability[0]["details"]["mathmesh_block"] = "block"
     del stability[0]["details"]["source_event_id"]
     with pytest.raises(ValueError, match="sample every governed forward"):
-        verify_event_coverage(zeta, math, stability, rag, recall, experiment="run",
-                              action="attempt", require_rag=True, require_forward_samples=True)
+        verify_event_coverage(
+            zeta,
+            math,
+            stability,
+            rag,
+            recall,
+            experiment="run",
+            action="attempt",
+            require_rag=True,
+            require_forward_samples=True,
+        )
     stability[0]["details"]["source_event_id"] = "m"
     with pytest.raises(ValueError, match="Recall"):
-        verify_event_coverage(zeta, math, stability, rag, recall[:-1], experiment="run",
-                              action="attempt", require_rag=True)
+        verify_event_coverage(
+            zeta,
+            math,
+            stability,
+            rag,
+            recall[:-1],
+            experiment="run",
+            action="attempt",
+            require_rag=True,
+        )
     with pytest.raises(ValueError, match="Recall"):
-        verify_event_coverage(zeta, math, stability, rag, recall + [recall[-1]],
-                              experiment="run", action="attempt", require_rag=True)
+        verify_event_coverage(
+            zeta,
+            math,
+            stability,
+            rag,
+            recall + [recall[-1]],
+            experiment="run",
+            action="attempt",
+            require_rag=True,
+        )
 
 
 def test_failed_forward_requires_correlated_stability_sample():
-    math = [{"event_id": "failed", "experiment_id": "run", "action_id": "attempt",
-             "repository": "mathmesh-governor", "operation": "forward_failed",
-             "phase": "forward_failed", "block": "block"}]
-    stability = [{"event_id": "sample", "experiment_id": "run", "action_id": "attempt",
-                  "repository": "System-Stability-Toolkit", "operation": "resource_sample",
-                  "details": {"source_event_id": "failed", "mathmesh_block": "block"}}]
+    math = [
+        {
+            "event_id": "failed",
+            "experiment_id": "run",
+            "action_id": "attempt",
+            "repository": "mathmesh-governor",
+            "operation": "forward_failed",
+            "phase": "forward_failed",
+            "block": "block",
+        }
+    ]
+    stability = [
+        {
+            "event_id": "sample",
+            "experiment_id": "run",
+            "action_id": "attempt",
+            "repository": "System-Stability-Toolkit",
+            "operation": "resource_sample",
+            "details": {"source_event_id": "failed", "mathmesh_block": "block"},
+        }
+    ]
     recall = [
-        {"event_id": "receipt-" + source["event_id"], "experiment_id": "run",
-         "action_id": "attempt", "repository": "Recall-", "operation": "system_event_received",
-         "details": {"source_event_id": source["event_id"], "source_operation": source["operation"],
-                     "source_repository": source["repository"], "source_event": source}}
+        {
+            "event_id": "receipt-" + source["event_id"],
+            "experiment_id": "run",
+            "action_id": "attempt",
+            "repository": "Recall-",
+            "operation": "system_event_received",
+            "details": {
+                "source_event_id": source["event_id"],
+                "source_operation": source["operation"],
+                "source_repository": source["repository"],
+                "source_event": source,
+            },
+        }
         for source in math + stability
     ]
-    assert verify_event_coverage(
-        [], math, stability, [], recall, experiment="run", action="attempt",
-        require_rag=False, require_forward_samples=True,
-    )["forward_resource_samples"] == 1
+    assert (
+        verify_event_coverage(
+            [],
+            math,
+            stability,
+            [],
+            recall,
+            experiment="run",
+            action="attempt",
+            require_rag=False,
+            require_forward_samples=True,
+        )["forward_resource_samples"]
+        == 1
+    )
     del stability[0]["details"]["source_event_id"]
     with pytest.raises(ValueError, match="sample every governed forward"):
-        verify_event_coverage([], math, stability, [], recall, experiment="run",
-                              action="attempt", require_rag=False, require_forward_samples=True)
+        verify_event_coverage(
+            [],
+            math,
+            stability,
+            [],
+            recall,
+            experiment="run",
+            action="attempt",
+            require_rag=False,
+            require_forward_samples=True,
+        )

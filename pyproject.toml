@@ -96,6 +96,7 @@ addopts = "-v --strict-config --strict-markers"
 filterwarnings = [
     "error",
     "ignore:Failed to initialize NumPy:UserWarning",
+    "ignore:The --hypothesis-seed.*:hypothesis.errors.HypothesisWarning",
 ]
 markers = [
     "cuda: requires a CUDA device",

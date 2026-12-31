@@ -38,11 +38,18 @@ def test_position_blind_query_and_independent_citation_check(tmp_path):
         if endpoint == "/admin/agent":
             return {}
         if endpoint == "/admin/streams":
-            return {"stream_id": "run", "token_sha256": json_hash(tokens),
-                    "manifest_sha256": json_hash(payload["chunks"], ensure_ascii=False)}
-        return {"stream_id": "run", "token_sha256": rag.token_hash,
-                "manifest_sha256": rag.manifest_hash, "truncated": False,
-                "matches": [{"token_start": 0, "token_end": len(tokens), "text": source}]}
+            return {
+                "stream_id": "run",
+                "token_sha256": json_hash(tokens),
+                "manifest_sha256": json_hash(payload["chunks"], ensure_ascii=False),
+            }
+        return {
+            "stream_id": "run",
+            "token_sha256": rag.token_hash,
+            "manifest_sha256": rag.manifest_hash,
+            "truncated": False,
+            "matches": [{"token_start": 0, "token_end": len(tokens), "text": source}],
+        }
 
     rag.call = call
     rag.index(CharacterTokenizer(), tokens)
@@ -89,9 +96,11 @@ def test_position_blind_query_and_independent_citation_check(tmp_path):
 
 def test_bad_manifest_cannot_enable_retrieval(tmp_path):
     rag = FullStreamRag("http://localhost:38001", "key", "agent", "run", "action", tmp_path / "log")
-    rag.call = lambda endpoint, payload: {} if endpoint == "/admin/agent" else {
-        "stream_id": "run", "token_sha256": "wrong", "manifest_sha256": "wrong"
-    }
+    rag.call = lambda endpoint, payload: (
+        {}
+        if endpoint == "/admin/agent"
+        else {"stream_id": "run", "token_sha256": "wrong", "manifest_sha256": "wrong"}
+    )
     with pytest.raises(ValueError, match="manifest"):
         rag.index(CharacterTokenizer(), [65])
     with pytest.raises(RuntimeError, match="not indexed"):
