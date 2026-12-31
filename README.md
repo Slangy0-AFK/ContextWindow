@@ -1,8 +1,8 @@
-# Zeta Scaling Toolkit
+# ContextWindow
 
-Zeta Scaling Toolkit is an attention-entropy fix for long context: bounded-temperature, non-collapsing attention that compensates for softmax dilution as sequence length grows.
+ContextWindow is an attention-entropy fix for long context: bounded-temperature, non-collapsing attention that compensates for softmax dilution as sequence length grows.
 
-Zeta Scaling Toolkit is a PyTorch library for attention mechanisms, learning-rate schedules, positional coordinates, and linear initialization. Its numerical behavior is covered by property, regression, and compatibility tests.
+ContextWindow is a PyTorch library for attention mechanisms, learning-rate schedules, positional coordinates, and linear initialization. Its numerical behavior is covered by property, regression, and compatibility tests.
 
 ## 200K experiment evidence
 
@@ -143,7 +143,7 @@ host. The Stage 1 context-ability benchmark in
 [benchmarks/RESULTS.md](./benchmarks/RESULTS.md) was run on CPU; its GPU
 execution and performance have not been validated.
 Reviewers can see the passing full GitHub Actions matrix at commit
-[719bfb7](https://github.com/Slangy0-AFK/zeta-scaling-toolkit/commit/719bfb73f97e350087cfefa9617f94571a9d02d1).
+[719bfb7](https://github.com/Slangy0-AFK/ContextWindow/commit/719bfb73f97e350087cfefa9617f94571a9d02d1).
 
 ## Real-task evaluation
 
