@@ -59,13 +59,13 @@ MUTANTS = (
     ),
     (
         "zeta_scaling_toolkit/positions.py",
-        "positions >= self.next_position - self.window + 1",
-        "positions >= self.next_position - self.window",
+        "positions >= end_position - self.window",
+        "positions >= end_position - self.window + 1",
     ),
     (
         "zeta_scaling_toolkit/positions.py",
-        "(positions < self.sink_tokens) | (positions >= self.next_position - self.window + 1)",
-        "(positions >= self.next_position - self.window + 1)",
+        "(positions < self.sink_tokens) | (positions >= end_position - self.window)",
+        "(positions >= end_position - self.window)",
     ),
     (
         "zeta_scaling_toolkit/core.py",
@@ -119,8 +119,8 @@ MUTANTS = (
     ),
     (
         "benchmarks/context_successor.py",
-        "index < len(number) - 1 and digit != old_digit",
-        "index < len(number) - 1 and digit == old_digit",
+        "carry[start + index] = int(is_not_ones and digit != old_digit)",
+        "carry[start + index] = int(is_not_ones and digit == old_digit)",
     ),
     (
         "benchmarks/context_successor.py",
@@ -129,8 +129,8 @@ MUTANTS = (
     ),
     (
         "benchmarks/context_successor.py",
-        "last_digits[:, rule_start:rule_end], (copied + 1) % 10, copied",
-        "last_digits[:, rule_start:rule_end], copied, copied",
+        "ones_digits[:, rule_start:rule_end], (copied + 1) % 10, copied",
+        "ones_digits[:, rule_start:rule_end], copied, copied",
     ),
     (
         "benchmarks/context_successor.py",

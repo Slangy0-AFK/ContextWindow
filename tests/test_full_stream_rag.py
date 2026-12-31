@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/context-100k-experiment-v2"))
+pytest.importorskip("transformers")
 from full_stream_rag import FullStreamRag, json_hash, source_chunks, summarize  # noqa: E402
 
 

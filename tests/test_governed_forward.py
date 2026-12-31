@@ -12,6 +12,7 @@ import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/context-100k-experiment-v2"))
+pytest.importorskip("transformers")
 from governed_forward import GovernedForward, RefreshingAdmission  # noqa: E402
 from governed_recovery import (  # noqa: E402
     record_evidence_prefixes,
