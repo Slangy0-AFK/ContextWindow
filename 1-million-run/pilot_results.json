@@ -1,0 +1,102 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.16.0+cpu",
+    "platform": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "toolkit_file": "/home/hatch/workspace/gategard-self-test/repos/ContextWindow/zeta_scaling_toolkit/__init__.py",
+    "threads": 2,
+    "batch": 1,
+    "heads": 4,
+    "head_dimension": 64,
+    "dtype": "float32",
+    "window": 64,
+    "sinks": 4,
+    "scaling": "log",
+    "train_length": 64,
+    "seed": 2026,
+    "mode": "forward-only, torch.no_grad()",
+    "repeats": 5
+  },
+  "speed_factor": [
+    {
+      "length": 2048,
+      "status": "ok",
+      "full_causal_median_ms": 36.38289300033648,
+      "full_causal_samples_ms": [
+        36.38289300033648,
+        59.41118600003392,
+        32.60755400060589,
+        61.65623600008985,
+        32.675938000465976
+      ],
+      "windowed_median_ms": 20.242931000211684,
+      "windowed_samples_ms": [
+        20.242931000211684,
+        33.33159199974034,
+        19.68918000056874,
+        19.607897000241792,
+        22.383375000572414
+      ],
+      "ratio_full_over_windowed": 1.79731349180393
+    },
+    {
+      "length": 4096,
+      "status": "ok",
+      "full_causal_median_ms": 186.05307699999685,
+      "full_causal_samples_ms": [
+        160.64334800012148,
+        188.19842799985054,
+        186.05307699999685,
+        181.2485230002494,
+        194.0824919993247
+      ],
+      "windowed_median_ms": 36.813028000324266,
+      "windowed_samples_ms": [
+        22.12158200018166,
+        52.71879800056922,
+        25.216197000190732,
+        64.76928000029147,
+        36.813028000324266
+      ],
+      "ratio_full_over_windowed": 5.05400090963335
+    },
+    {
+      "length": 8192,
+      "status": "ok",
+      "full_causal_median_ms": 618.0333009997412,
+      "full_causal_samples_ms": [
+        618.0333009997412,
+        600.8250170007159,
+        725.5935249995673,
+        605.1887179992264,
+        634.8316519997752
+      ],
+      "windowed_median_ms": 73.86792000033893,
+      "windowed_samples_ms": [
+        70.26137499997276,
+        73.86792000033893,
+        42.48480299975199,
+        85.13782000045467,
+        75.68341600017447
+      ],
+      "ratio_full_over_windowed": 8.366734855900985
+    }
+  ],
+  "sanity": {
+    "length": 2048,
+    "overlap_rows": 68,
+    "overlap_max_abs_error": 0.0,
+    "full_tensor_max_abs_error": 2.069441318511963,
+    "note": "Outside the overlap rows the windowed path intentionally drops keys beyond the window, so a large full-tensor difference there is by design, not an error."
+  },
+  "sustained_stream": {
+    "positions": 200000,
+    "chunk_size": 4096,
+    "chunks": 49,
+    "total_seconds": 2.818870973999765,
+    "positions_per_second": 70950.39178618918,
+    "peak_rss_mb": 330.80859375,
+    "projected_seconds_for_1M": 14.094354869998822,
+    "projected_minutes_for_1M": 0.23490591449998038
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.16.0+cpu",
+    "platform": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "toolkit_file": "/home/hatch/workspace/gategard-self-test/repos/ContextWindow/zeta_scaling_toolkit/__init__.py",
+    "threads": 2,
+    "batch": 1,
+    "heads": 4,
+    "head_dimension": 64,
+    "dtype": "float32",
+    "window": 64,
+    "sinks": 4,
+    "scaling": "log",
+    "train_length": 64,
+    "seed": 2026,
+    "mode": "forward-only, torch.no_grad()",
+    "repeats": 5
+  },
+  "speed_factor_16384": {
+    "length": 16384,
+    "status": "ok",
+    "full_causal_median_ms": 2420.730963999631,
+    "full_causal_samples_ms": [
+      2507.6857419999214,
+      2382.630842999788,
+      2422.5339309996343,
+      2420.730963999631,
+      2323.3875609994357
+    ],
+    "windowed_median_ms": 107.63898200002586,
+    "windowed_samples_ms": [
+      107.63898200002586,
+      128.56546900002286,
+      108.95516799973848,
+      105.65404099997977,
+      103.4990869993635
+    ],
+    "ratio_full_over_windowed": 22.489352082492285
+  },
+  "million_stream": {
+    "positions": 1000000,
+    "chunk_size": 4096,
+    "chunks": 245,
+    "total_seconds": 11.168711344000258,
+    "positions_per_second": 89535.84430644203,
+    "peak_rss_mb": 386.9296875
+  },
+  "width_floor": {
+    "formula": "W(T) = 1 + 314.16 / ln(T)",
+    "T": 1000000,
+    "W": 23.73965907245427
+  },
+  "sanity": {
+    "length": 2048,
+    "overlap_rows": 68,
+    "overlap_max_abs_error": 0.0,
+    "full_tensor_max_abs_error": 2.069441318511963,
+    "note": "Within-window rows (0..window+sinks-1) attend to identical key sets in both paths and must agree; outside them the windowed path intentionally drops keys beyond the window."
+  }
+}
