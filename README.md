@@ -336,3 +336,13 @@ Provides specialist attention, positional-coordinate, initialization, and learni
 The central integration guide and module inventory are maintained in the [AI Reliability & Operations Framework](https://github.com/Slangy0-AFK/AI-Reliability-Operations-Framework). Each repository retains its own source, version history, and release process.
 
 **Runtime handoff:** The host registers a Python adapter around the selected Zeta public functions. The adapter maps typed inputs and returns outputs and measured performance data under the shared request trace.
+
+## Test results — December 31, 2026
+
+Full results in the [`1-million-run/`](1-million-run/) folder:
+
+- **1,000,000 positions**, one continuous stream: 11.17 s, peak memory 387 MB
+- Speed vs full-causal attention: 1.80x at 2,048 up to **22.49x** at 16,384
+- Full stack (all 9 GateGard tools, one process): the same million in 47.70 s — 413 actions proposed, 173 allowed, 240 blocked
+- This repo's benchmark suite reproduced: local scores match the hosted records (max deviation 0.0047 perplexity, 0.0002 accuracy)
+- Needle test: sink and window positions retrieved at ~0.994 weight, rank #1, at 4,096 / 16,384 / 65,536
