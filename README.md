@@ -346,3 +346,17 @@ Full results in the [`1-million-run/`](1-million-run/) folder:
 - Full stack (all 9 GateGard tools, one process): the same million in 47.70 s — 413 actions proposed, 173 allowed, 240 blocked
 - This repo's benchmark suite reproduced: local scores match the hosted records (max deviation 0.0047 perplexity, 0.0002 accuracy)
 - Needle test: sink and window positions retrieved at ~0.994 weight, rank #1, at 4,096 / 16,384 / 65,536
+
+## The GateGard stack
+
+This tool is one of nine that run as one system. Each sits in the path of an AI agent and checks one thing:
+
+- **PromptGate** — checks what comes in; stops bad instructions before the model sees them.
+- **ContextWindow** — the memory design; keeps the start and the recent stretch in focus at any length, in bounded memory.
+- **ToolCall Gate** — checks every proposed action; an action runs only when it is allowed.
+- **ParadoxGate** — the behavior firewall: task anchor, drift watch, spend envelope, repetition breakers, canary targets.
+- **InvariantGate** — fast shape and intent checks on every proposed action.
+- **CitationGate** — checks claims against their sources before text ships.
+- **TokenBudget** — tracks spend and settles it against the budget.
+- **AuditTrail** — the evidence layer; records events in order so results can be verified.
+- **ProofGate Core** — the frame that wires the nine together.
